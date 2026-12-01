@@ -103,4 +103,18 @@ public:
     double calculeazaRecuperareStamina() const override;
     int getLimitaSchimbari() const override;
 };
+
+class MeciIncalzire : public FormatMeci {
+protected:
+    void afiseazaDetaliiSpecifice(std::ostream& out) const override;
+
+public:
+    explicit MeciIncalzire(int seturiPentruVictorie = 1, int punctePerSet = 10);
+
+    std::unique_ptr<FormatMeci> clone() const override;
+    bool esteSetTerminat(int numarSet, int puncteGazda, int puncteOaspete) const override;
+    double calculeazaRecuperareStamina() const override;
+    int getLimitaSchimbari() const override;
+};
+
 #endif //OOP_FORMATMECI_H

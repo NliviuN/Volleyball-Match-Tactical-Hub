@@ -20,7 +20,7 @@ void FormatMeci::afiseaza(std::ostream& os) const {
 
     afiseazaDetaliiSpecifice(os);
 
-    os << "\n Limita schimbari: " << getLimitaSchimbari()
+    os << "\nLimita schimbari: " << getLimitaSchimbari()
        << " | Recuperare stamina intre seturi: +" << calculeazaRecuperareStamina() << "%\n";
 }
 
@@ -178,4 +178,27 @@ double GoldenSet::calculeazaRecuperareStamina() const {
 
 int GoldenSet::getLimitaSchimbari() const {
     return 2;
+}
+
+MeciIncalzire::MeciIncalzire(int seturiPentruVictorie, int punctePerSet)
+    : FormatMeci("Meci Incalzire", seturiPentruVictorie, punctePerSet) {}
+
+void MeciIncalzire::afiseazaDetaliiSpecifice(std::ostream& out) const {
+    out << "Set scurt de incalzire (primul la tinta, fara diferenta de 2 pct)";
+}
+
+std::unique_ptr<FormatMeci> MeciIncalzire::clone() const {
+    return std::make_unique<MeciIncalzire>(*this);
+}
+
+bool MeciIncalzire::esteSetTerminat(int /*numarSet*/, int puncteGazda, int puncteOaspete) const {
+    return puncteGazda >= getPunctePerSet() || puncteOaspete >= getPunctePerSet();
+}
+
+double MeciIncalzire::calculeazaRecuperareStamina() const {
+    return 30.0;
+}
+
+int MeciIncalzire::getLimitaSchimbari() const {
+    return 15;
 }

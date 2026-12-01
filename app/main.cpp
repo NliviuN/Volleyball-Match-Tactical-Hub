@@ -314,7 +314,6 @@ static Echipa creeazaEchipa(const std::string& nume, std::vector<Jucator>& lista
 
     bugetSetter += bugetOpposite;
 
-    // --- 5. SETTER (1 jucător) ---
     while (setter < 1 && !std::cin.eof()) {
         int numarSetter = afiseazaJucatoriDupaPost(listaJucatori, PostJucator::Setter, bugetSetter);
         if (numarSetter == 0) {
@@ -599,6 +598,8 @@ static void joacaMeciComplet(Echipa &echipa1, Echipa &echipa2) {
     formateDisponibile.push_back(std::make_unique<MeciAmical>());
     formateDisponibile.push_back(std::make_unique<TurneuRapid>());
     formateDisponibile.push_back(std::make_unique<GoldenSet>());
+    formateDisponibile.push_back(std::make_unique<MeciIncalzire>());
+
 
     int optiuneFormat;
     while (true) {
