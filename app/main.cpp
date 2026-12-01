@@ -70,15 +70,10 @@ static std::vector<Jucator> citesteJucatoriDinFisier(const std::string& numeFisi
     nlohmann::json jData;
     try {
         fisier >> jData;
-    } catch (const nlohmann::json::exception& e) {
-        throw EroareDate("Fisierul JSON este corupt sau invalid: " + std::string(e.what()));
-    }
 
     if (!jData.is_array() || jData.empty()) {
         throw EroareDate("Fisierul " + numeFisier + " nu contine o lista valida de jucatori!");
     }
-
-    try {
         for (const auto& elem : jData) {
             std::string nume = elem.at("nume");
             std::string postStr = elem.at("post");
@@ -532,25 +527,20 @@ static std::vector<EchipaSalvata> incarcaEchipeDinFisier(const std::string& nume
     std::vector<EchipaSalvata> echipeIncarcate;
     std::ifstream in(numeFisier);
     if (!in.is_open()) {
-        return echipeIncarcate; // Normal dacă nu s-a salvat încă nicio echipă
+        return echipeIncarcate;
     }
 
     if (in.peek() == std::ifstream::traits_type::eof()) {
-        return echipeIncarcate; // Fișier gol, nimic de încărcat
+        return echipeIncarcate;
     }
 
     nlohmann::json jArray;
     try {
         in >> jArray;
-    } catch (const nlohmann::json::exception& e) {
-        throw EroareDate("Fisierul cu echipe salvate (" + numeFisier + ") este corupt: " + std::string(e.what()));
-    }
 
     if (!jArray.is_array()) {
         throw EroareDate("Format invalid in " + numeFisier + ": se astepta o lista JSON de echipe.");
     }
-
-    try {
         for (const auto& jEchipa : jArray) {
             std::string numeEchipa = jEchipa.at("nume_echipa");
             std::string numeLibero = jEchipa.at("libero");
@@ -699,134 +689,137 @@ static bool existaNumeEchipa(const std::vector<EchipaSalvata>& echipeCreate, con
 }
 
 int main() {
+    std::vector<Jucator> listaJucatori;
+    std::vector<EchipaSalvata> echipeCreate;
+
     try {
-        std::vector<Jucator> listaJucatori;
         listaJucatori = citesteJucatoriDinFisier("jucatori.json");
-        std::vector<EchipaSalvata> echipeCreate = incarcaEchipeDinFisier("echipe_salvate.json", listaJucatori);
-        int optiuneMeniu = 0;
-        while (true) {
-            std::cout << "\n===============================" << std::endl;
-            std::cout << "         MENIU PRINCIPAL       " << std::endl;
-            std::cout << "===============================" << std::endl;
-            std::cout << "1. Creeaza echipa" << std::endl;
-            std::cout << "2. Alege echipa" << std::endl;
-            std::cout << "3. Exit" << std::endl;
-            std::cout << "Alege o optiune: ";
+        echipeCreate = incarcaEchipeDinFisier("echipe_salvate.json", listaJucatori);
+    } catch (const EroareDate& e) {
+        std::cerr << e.what() << std::endl;
+        std::cerr << "Programul se opreste din cauza fisierului de date." << std::endl;
+        return 1;
+    }
 
-            if (!(std::cin >> optiuneMeniu)) {
-                break;
-            }
+    int optiuneMeniu = 0;
+    while (true) {
+        std::cout << "\n===============================" << std::endl;
+        std::cout << "         MENIU PRINCIPAL       " << std::endl;
+        std::cout << "===============================" << std::endl;
+        std::cout << "1. Creeaza echipa" << std::endl;
+        std::cout << "2. Alege echipa" << std::endl;
+        std::cout << "3. Exit" << std::endl;
+        std::cout << "Alege o optiune: ";
 
-            if (optiuneMeniu == 1) {
-                std::string numeEchipa;
-
-                while (true) {
-                    std::cout << "Introdu numele echipei (sau 0 pentru Inapoi): ";
-                    if (!(std::cin >> numeEchipa)) {
-                        return 0;
-                    }
-
-                    if (existaNumeEchipa(echipeCreate, numeEchipa)) {
-                        std::cout << "Eroare: Echipa '" << numeEchipa
-                                  << "' exista deja! Alege un nume diferit.\n";
-                        continue;
-                    }
-                    break;
-                }
-                if (numeEchipa == "0") {
-                    continue;
-                }
-                std::vector<Jucator> jucatoriDisponibili = listaJucatori;
-                Echipa echipaNoua = creeazaEchipa(numeEchipa, jucatoriDisponibili);
-                configureazaTeren(echipaNoua);
-
-                echipeCreate.push_back({echipaNoua, jucatoriDisponibili});
-                salveazaEchipeInFisier("echipe_salvate.json", echipeCreate);
-                std::cout << "Echipa " << numeEchipa << " a fost adaugata automat in 'Alege echipa'!" << std::endl;
-
-            } else if (optiuneMeniu == 2) {
-                if (echipeCreate.empty()) {
-                    std::cout << "Nu exista nicio echipa creata! Creeaza una mai intai." << std::endl;
-                    continue;
-                }
-
-                std::cout << "Alege echipa:" << std::endl;
-                for (int i = 0; i < static_cast<int>(echipeCreate.size()); ++i) {
-                    std::cout << i + 1 << ". " << echipeCreate[i].echipa.getNumeEchipa() << std::endl;
-                }
-                std::cout << "Alege numarul echipei (sau 0 pentru inapoi): ";
-
-                int indexEchipa = 0;
-                if (!(std::cin >> indexEchipa)) {
-                    break;
-                }
-
-                if (indexEchipa < 0 || indexEchipa > static_cast<int>(echipeCreate.size())) {
-                    std::cout << "Numar invalid! Revenire la meniul principal." << std::endl;
-                    continue;
-                }
-
-                if (indexEchipa == 0) {
-                    continue;
-                }
-
-                EchipaSalvata selectie = echipeCreate[indexEchipa - 1];
-                std::cout << "Ai ales echipa: " << selectie.echipa.getNumeEchipa() << std::endl;
-
-                while (true) {
-                    std::cout << "\n--- MENIU ECHIPA: " << selectie.echipa.getNumeEchipa() << " ---\n";
-                    std::cout << "1. Joaca" << std::endl;
-                    std::cout << "2. Afiseaza jucatorii si statisticile" << std::endl;
-                    std::cout << "3. Sterge aceasta echipa" << std::endl;
-                    std::cout << "4. Inapoi la meniul principal" << std::endl;
-                    std::cout << "Alege o optiune: ";
-
-                    int optiuneJoc = 0;
-                    if (!(std::cin >> optiuneJoc)) {
-                        break;
-                    }
-
-                    if (optiuneJoc == 1) {
-                        std::vector<Jucator> ramasiPentruAdversar = selectie.jucatoriRamasi;
-                        Echipa echipaAdversa = creeazaEchipaAutomata("Adversar_" + selectie.echipa.getNumeEchipa(), ramasiPentruAdversar);
-                        joacaMeciComplet(selectie.echipa, echipaAdversa);
-                        break;
-
-                    } else if (optiuneJoc == 2) {
-                        std::cout << "\n=== LOTUL SI STATISTICILE ECHIPEI " << selectie.echipa.getNumeEchipa() << " ===\n";
-                        afisareEchipaCompleta(selectie.echipa);
-
-                    } else if (optiuneJoc == 3) {
-                        std::string numeSters = selectie.echipa.getNumeEchipa();
-                        echipeCreate.erase(echipeCreate.begin() + (indexEchipa - 1));
-                        salveazaEchipeInFisier("echipe_salvate.json", echipeCreate);
-                        std::cout << "Echipa '" << numeSters << "' a fost stearsa definitiv!\n";
-                        break;
-
-                    } else if (optiuneJoc == 4) {
-                        std::cout << "Revenire la meniul principal..." << std::endl;
-                        break;
-
-                    } else {
-                        std::cout << "Optiune invalida! Alege intre 1 si 4." << std::endl;
-                    }
-                }
-            } else if (optiuneMeniu == 3) {
-                std::cout << "Exit!" << std::endl;
-                break;
-            } else {
-                std::cout << "Optiune gresita! Alege 1, 2 sau 3." << std::endl;
-            }
+        if (!(std::cin >> optiuneMeniu)) {
+            break;
         }
-    }
-    catch (const EroareDate & e) {
-        std::cerr << e.what() << std::endl;
-        std::cerr << "Programul se opreste din cauza fisierului de date."<<std::endl;
-        return 1;
-    }
-    catch (const EroareVolei& e) {
-        std::cerr << e.what() << std::endl;
-        return 1;
+
+        if (optiuneMeniu == 1) {
+            std::string numeEchipa;
+
+            while (true) {
+                std::cout << "Introdu numele echipei (sau 0 pentru Inapoi): ";
+                if (!(std::cin >> numeEchipa)) {
+                    return 0;
+                }
+
+                if (existaNumeEchipa(echipeCreate, numeEchipa)) {
+                    std::cout << "Eroare: Echipa '" << numeEchipa
+                              << "' exista deja! Alege un nume diferit.\n";
+                    continue;
+                }
+                break;
+            }
+            if (numeEchipa == "0") {
+                continue;
+            }
+            std::vector<Jucator> jucatoriDisponibili = listaJucatori;
+            Echipa echipaNoua = creeazaEchipa(numeEchipa, jucatoriDisponibili);
+            configureazaTeren(echipaNoua);
+
+            echipeCreate.push_back({echipaNoua, jucatoriDisponibili});
+            salveazaEchipeInFisier("echipe_salvate.json", echipeCreate);
+            std::cout << "Echipa " << numeEchipa << " a fost adaugata automat in 'Alege echipa'!" << std::endl;
+
+        } else if (optiuneMeniu == 2) {
+            if (echipeCreate.empty()) {
+                std::cout << "Nu exista nicio echipa creata! Creeaza una mai intai." << std::endl;
+                continue;
+            }
+
+            std::cout << "Alege echipa:" << std::endl;
+            for (int i = 0; i < static_cast<int>(echipeCreate.size()); ++i) {
+                std::cout << i + 1 << ". " << echipeCreate[i].echipa.getNumeEchipa() << std::endl;
+            }
+            std::cout << "Alege numarul echipei (sau 0 pentru inapoi): ";
+
+            int indexEchipa = 0;
+            if (!(std::cin >> indexEchipa)) {
+                break;
+            }
+
+            if (indexEchipa < 0 || indexEchipa > static_cast<int>(echipeCreate.size())) {
+                std::cout << "Numar invalid! Revenire la meniul principal." << std::endl;
+                continue;
+            }
+
+            if (indexEchipa == 0) {
+                continue;
+            }
+
+            EchipaSalvata selectie = echipeCreate[indexEchipa - 1];
+            std::cout << "Ai ales echipa: " << selectie.echipa.getNumeEchipa() << std::endl;
+
+            while (true) {
+                std::cout << "\n--- MENIU ECHIPA: " << selectie.echipa.getNumeEchipa() << " ---\n";
+                std::cout << "1. Joaca" << std::endl;
+                std::cout << "2. Afiseaza jucatorii si statisticile" << std::endl;
+                std::cout << "3. Sterge aceasta echipa" << std::endl;
+                std::cout << "4. Inapoi la meniul principal" << std::endl;
+                std::cout << "Alege o optiune: ";
+
+                int optiuneJoc = 0;
+                if (!(std::cin >> optiuneJoc)) {
+                    break;
+                }
+
+                if (optiuneJoc == 1) {
+                    std::vector<Jucator> ramasiPentruAdversar = selectie.jucatoriRamasi;
+                    Echipa echipaAdversa = creeazaEchipaAutomata("Adversar_" + selectie.echipa.getNumeEchipa(), ramasiPentruAdversar);
+
+                    try {
+                        joacaMeciComplet(selectie.echipa, echipaAdversa);
+                    } catch (const EroareVolei& e) {
+                        std::cerr << e.what() << std::endl;
+                    }
+                    break;
+
+                } else if (optiuneJoc == 2) {
+                    std::cout << "\n=== LOTUL SI STATISTICILE ECHIPEI " << selectie.echipa.getNumeEchipa() << " ===\n";
+                    afisareEchipaCompleta(selectie.echipa);
+
+                } else if (optiuneJoc == 3) {
+                    std::string numeSters = selectie.echipa.getNumeEchipa();
+                    echipeCreate.erase(echipeCreate.begin() + (indexEchipa - 1));
+                    salveazaEchipeInFisier("echipe_salvate.json", echipeCreate);
+                    std::cout << "Echipa '" << numeSters << "' a fost stearsa definitiv!\n";
+                    break;
+
+                } else if (optiuneJoc == 4) {
+                    std::cout << "Revenire la meniul principal..." << std::endl;
+                    break;
+
+                } else {
+                    std::cout << "Optiune invalida! Alege intre 1 si 4." << std::endl;
+                }
+            }
+        } else if (optiuneMeniu == 3) {
+            std::cout << "Exit!" << std::endl;
+            break;
+        } else {
+            std::cout << "Optiune gresita! Alege 1, 2 sau 3." << std::endl;
+        }
     }
 
     return 0;
